@@ -37,8 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -117,8 +117,7 @@ fun DynamicIslandHost(
     }
 
     val containerBg = resolveThemeBackground(config, isSystemInDarkTheme())
-    val borderAlpha = if (!config.showBorder) 0f else if (expansion == IslandExpansion.EXPANDED) 0.16f else 0.09f
-    val shadowDp = ((if (expansion == IslandExpansion.EXPANDED) 22f else 10f) * config.shadowIntensity).dp
+    val borderAlpha = if (!config.showBorder) 0f else if (expansion == IslandExpansion.EXPANDED) 0.14f else 0.08f
 
     var dragAccumX by remember { mutableFloatStateOf(0f) }
     var dragAccumY by remember { mutableFloatStateOf(0f) }
@@ -127,7 +126,9 @@ fun DynamicIslandHost(
     Row(
         modifier = modifier
             .padding(top = config.offsetYdp.dp.coerceAtLeast(0.dp))
-            .offset { IntOffset(0, (liveDragOffsetY * 0.25f).roundToInt().coerceIn(-18, 24)) },
+            .graphicsLayer {
+                translationY = (liveDragOffsetY * 0.22f).coerceIn(-16f, 22f)
+            },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -136,17 +137,11 @@ fun DynamicIslandHost(
             modifier = Modifier
                 .width(animWidth)
                 .height(animHeight)
-                .shadow(
-                    elevation = shadowDp,
-                    shape = pillShape,
-                    ambientColor = Color.Black,
-                    spotColor = Color.Black
-                )
                 .clip(pillShape)
                 .background(containerBg)
                 .then(
                     if (borderAlpha > 0f) {
-                        Modifier.border(0.75.dp, Color.White.copy(alpha = borderAlpha), pillShape)
+                        Modifier.border(0.5.dp, Color.White.copy(alpha = borderAlpha), pillShape)
                     } else Modifier
                 )
                 .pointerInput(expansion, activities.size, config.gestureSensitivity) {
@@ -256,13 +251,12 @@ fun DynamicIslandHost(
                     Spacer(Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .shadow(shadowDp, CircleShape)
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(containerBg)
                             .then(
                                 if (config.showBorder) {
-                                    Modifier.border(0.75.dp, Color.White.copy(alpha = 0.1f), CircleShape)
+                                    Modifier.border(0.5.dp, Color.White.copy(alpha = 0.09f), CircleShape)
                                 } else Modifier
                             )
                             .clickable {
@@ -342,15 +336,17 @@ private fun resolvePillDimensions(
     if (expansion == IslandExpansion.COMPACT) {
         val desiredW = when (primary) {
             is IslandActivity.IncomingCall -> min(294f, maxCompact)
-            is IslandActivity.CameraRecording -> min(212f, maxCompact)
-            is IslandActivity.ScreenRecording -> min(196f, maxCompact)
-            is IslandActivity.Timer, is IslandActivity.Stopwatch -> min(if (hasSecondary) 196f else config.compactWidthDp, maxCompact)
-            is IslandActivity.Navigation -> min(244f, maxCompact)
-            else -> min(if (hasSecondary) 210f else config.compactWidthDp, maxCompact)
+            is IslandActivity.MediaPlayback -> min(if (hasSecondary) 172f else 196f, maxCompact)
+            is IslandActivity.CameraRecording -> min(204f, maxCompact)
+            is IslandActivity.ScreenRecording -> min(192f, maxCompact)
+            is IslandActivity.Timer, is IslandActivity.Stopwatch -> min(if (hasSecondary) 186f else config.compactWidthDp, maxCompact)
+            is IslandActivity.Navigation -> min(236f, maxCompact)
+            else -> min(if (hasSecondary) 196f else config.compactWidthDp, maxCompact)
         }
         val desiredH = when (primary) {
-            is IslandActivity.IncomingCall -> 48f
-            else -> config.compactHeightDp
+            is IslandActivity.IncomingCall -> 46f
+            is IslandActivity.MediaPlayback -> 36f
+            else -> config.compactHeightDp.coerceAtMost(38f)
         }
         return PillDimensions(
             width = desiredW.dp,

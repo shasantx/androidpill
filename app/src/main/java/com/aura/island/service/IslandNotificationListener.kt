@@ -20,6 +20,9 @@ class IslandNotificationListener : NotificationListenerService() {
     private lateinit var stateManager: IslandStateManager
     private var mediaSessionManager: MediaSessionManager? = null
     private var activeController: MediaController? = null
+    private var lastSyncedKey: String = ""
+    private var lastSyncedPlaying: Boolean? = null
+    private var lastSyncedPosMs: Long = -1L
 
     private val controllerCallback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
@@ -134,6 +137,15 @@ class IslandNotificationListener : NotificationListenerService() {
 
         val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(1L)
         val position = state.position.coerceIn(0L, duration)
+
+        // Skip redundant StateFlow emissions when track, play state, and position haven't meaningfully changed
+        val posDelta = kotlin.math.abs(position - lastSyncedPosMs)
+        if (cacheKey == lastSyncedKey && isPlaying == lastSyncedPlaying && posDelta < 900L) {
+            return
+        }
+        lastSyncedKey = cacheKey
+        lastSyncedPlaying = isPlaying
+        lastSyncedPosMs = position
 
         stateManager.upsertActivity(
             IslandActivity.MediaPlayback(

@@ -198,6 +198,7 @@ class IslandOverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, Sav
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = dpToPx(stateManager.configStore.config.value.offsetXdp)
             y = 0
+            windowAnimations = 0
         }
         layoutParams = params
 

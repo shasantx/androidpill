@@ -49,35 +49,27 @@ fun CompactActivityContent(
     when (activity) {
         is IslandActivity.MediaPlayback -> {
             val accent = Color(activity.ambientColorArgb).copy(alpha = 1f)
+            val waveColor = if (accent == Color.Black) Color(0xFFFF6B81) else accent
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 AlbumArtThumb(
                     bitmap = activity.albumArt,
                     fallbackColor = accent,
-                    sizeDp = 22
+                    sizeDp = 24,
+                    cornerDp = 7
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = activity.title,
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(8.dp))
                 LiveWaveform(
                     isActive = activity.isPlaying,
-                    barColor = Color(0xFFFF6B81),
-                    barCount = 5,
-                    maxHeight = 14.dp,
-                    barWidth = 2.dp
+                    barColor = waveColor,
+                    barCount = 6,
+                    maxHeight = 15.dp,
+                    barWidth = 2.2.dp,
+                    spacing = 2.dp
                 )
             }
         }

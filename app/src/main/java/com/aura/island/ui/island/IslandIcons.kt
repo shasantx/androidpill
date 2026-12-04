@@ -427,4 +427,78 @@ object IslandIcons {
             }
         }
     }
+
+    val Home: ImageVector by lazy {
+        icon("Home") {
+            path(
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(5f, 12f)
+                horizontalLineTo(3f)
+                lineTo(12f, 3f)
+                lineTo(21f, 12f)
+                horizontalLineTo(19f)
+                moveTo(5f, 12f)
+                verticalLineTo(19f)
+                arcTo(2f, 2f, 0f, false, false, 7f, 21f)
+                horizontalLineTo(17f)
+                arcTo(2f, 2f, 0f, false, false, 19f, 19f)
+                verticalLineTo(12f)
+                moveTo(9f, 21f)
+                verticalLineTo(15f)
+                arcTo(2f, 2f, 0f, false, true, 11f, 13f)
+                horizontalLineTo(13f)
+                arcTo(2f, 2f, 0f, false, true, 15f, 15f)
+                verticalLineTo(21f)
+            }
+        }
+    }
+
+    val Sparkles: ImageVector by lazy {
+        icon("Sparkles") {
+            path(
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(12f, 3f)
+                lineTo(14.2f, 8.8f)
+                lineTo(20f, 11f)
+                lineTo(14.2f, 13.2f)
+                lineTo(12f, 19f)
+                lineTo(9.8f, 13.2f)
+                lineTo(4f, 11f)
+                lineTo(9.8f, 8.8f)
+                close()
+            }
+        }
+    }
+
+    val Sliders: ImageVector by lazy {
+        icon("Sliders") {
+            path(
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(4f, 8f)
+                horizontalLineTo(10f)
+                moveTo(14f, 8f)
+                horizontalLineTo(20f)
+                moveTo(10f, 6f)
+                verticalLineTo(10f)
+                moveTo(4f, 16f)
+                horizontalLineTo(14f)
+                moveTo(18f, 16f)
+                horizontalLineTo(20f)
+                moveTo(14f, 14f)
+                verticalLineTo(18f)
+            }
+        }
+    }
 }
