@@ -209,7 +209,8 @@ class IslandNotificationListener : NotificationListenerService() {
 
         // 3. Nepali Payment Notifications (eSewa, Khalti, IME Pay, Fonepay, connectIPS)
         NepaliPaymentParser.parseNotification(sbn.packageName, title, text)?.let { paymentAlert ->
-            stateManager.showTransient(paymentAlert)
+            val iconBmp = loadAppIconBitmap(sbn.packageName)
+            stateManager.showTransient(paymentAlert.copy(appIcon = iconBmp))
             return
         }
 
@@ -265,5 +266,18 @@ class IslandNotificationListener : NotificationListenerService() {
         }
         stateManager.removeActivity("dl_${sbn.key}")
         stateManager.removeActivity("notif_${sbn.key}")
+    }
+
+    private fun loadAppIconBitmap(pkg: String): Bitmap? {
+        return runCatching {
+            val drawable = packageManager.getApplicationIcon(pkg)
+            val w = drawable.intrinsicWidth.coerceIn(48, 128)
+            val h = drawable.intrinsicHeight.coerceIn(48, 128)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bmp)
+            drawable.setBounds(0, 0, w, h)
+            drawable.draw(canvas)
+            bmp
+        }.getOrNull()
     }
 }

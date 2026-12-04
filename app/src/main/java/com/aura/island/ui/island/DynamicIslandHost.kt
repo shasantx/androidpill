@@ -2,12 +2,17 @@ package com.aura.island.ui.island
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -117,7 +122,27 @@ fun DynamicIslandHost(
     }
 
     val containerBg = resolveThemeBackground(config, isSystemInDarkTheme())
-    val borderAlpha = if (!config.showBorder) 0f else if (expansion == IslandExpansion.EXPANDED) 0.14f else 0.08f
+    val accentHint = resolveAccentColor(primaryActivity, transient)
+    val animatedBorderColor by animateColorAsState(
+        targetValue = if (!config.showBorder) Color.Transparent
+        else if (accentHint != null) accentHint.copy(alpha = if (expansion == IslandExpansion.EXPANDED) 0.30f else 0.20f)
+        else Color.White.copy(alpha = if (expansion == IslandExpansion.EXPANDED) 0.14f else 0.08f),
+        animationSpec = IslandMotion.expandSpring(config.animationSpeed, config.springIntensity, systemScale),
+        label = "borderTint"
+    )
+
+    // Liquid-elastic micro-impulse when activity or expansion state changes (pure GPU graphicsLayer)
+    val pulseScale = remember { Animatable(1f) }
+    val stateKey = "${expansion.name}_${primaryActivity?.id}_${transient?.id}"
+    LaunchedEffect(stateKey) {
+        if (systemScale > 0.01f && expansion != IslandExpansion.IDLE) {
+            pulseScale.snapTo(0.965f)
+            pulseScale.animateTo(
+                targetValue = 1f,
+                animationSpec = IslandMotion.expandSpring(config.animationSpeed, config.springIntensity, systemScale)
+            )
+        }
+    }
 
     var dragAccumX by remember { mutableFloatStateOf(0f) }
     var dragAccumY by remember { mutableFloatStateOf(0f) }
@@ -128,6 +153,8 @@ fun DynamicIslandHost(
             .padding(top = config.offsetYdp.dp.coerceAtLeast(0.dp))
             .graphicsLayer {
                 translationY = (liveDragOffsetY * 0.22f).coerceIn(-16f, 22f)
+                scaleX = pulseScale.value
+                scaleY = pulseScale.value
             },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -140,8 +167,8 @@ fun DynamicIslandHost(
                 .clip(pillShape)
                 .background(containerBg)
                 .then(
-                    if (borderAlpha > 0f) {
-                        Modifier.border(0.5.dp, Color.White.copy(alpha = borderAlpha), pillShape)
+                    if (config.showBorder) {
+                        Modifier.border(0.6.dp, animatedBorderColor, pillShape)
                     } else Modifier
                 )
                 .pointerInput(expansion, activities.size, config.gestureSensitivity) {
@@ -212,8 +239,14 @@ fun DynamicIslandHost(
                 transitionSpec = {
                     val enterSpec = IslandMotion.expandSpring<Float>(config.animationSpeed, config.springIntensity, systemScale)
                     val exitSpec = IslandMotion.collapseSpring<Float>(config.animationSpeed, systemScale)
-                    (fadeIn(enterSpec) + scaleIn(initialScale = 0.92f, animationSpec = enterSpec))
-                        .togetherWith(fadeOut(exitSpec) + scaleOut(targetScale = 0.92f, animationSpec = exitSpec))
+                    val slideEnter = IslandMotion.expandSpring<IntOffset>(config.animationSpeed, config.springIntensity, systemScale)
+                    val slideExit = IslandMotion.collapseSpring<IntOffset>(config.animationSpeed, systemScale)
+                    (fadeIn(enterSpec) + scaleIn(initialScale = 0.88f, animationSpec = enterSpec) +
+                        slideInVertically(animationSpec = slideEnter) { -it / 6 })
+                        .togetherWith(
+                            fadeOut(exitSpec) + scaleOut(targetScale = 0.88f, animationSpec = exitSpec) +
+                                slideOutVertically(animationSpec = slideExit) { -it / 6 }
+                        )
                 },
                 label = "islandContent"
             ) { state ->
@@ -288,6 +321,27 @@ private fun resolveThemeBackground(config: IslandConfig, systemDark: Boolean): C
     return base.copy(alpha = config.backgroundOpacity.coerceIn(0.45f, 1f))
 }
 
+private fun resolveAccentColor(primary: IslandActivity?, transient: TransientAlert?): Color? {
+    if (transient != null) {
+        return when (transient) {
+            is TransientAlert.PaymentAlert -> Color(transient.provider.brandColorArgb)
+            is TransientAlert.BatteryAlert -> if (transient.isLow) Color(0xFFFF453A) else Color(0xFF34C759)
+            is TransientAlert.DoNotDisturbAlert -> Color(0xFF6366F1)
+            is TransientAlert.BiometricVerify -> Color(0xFF34C759)
+            is TransientAlert.GoldenHour -> Color(0xFFFFB300)
+            else -> null
+        }
+    }
+    return when (primary) {
+        is IslandActivity.MediaPlayback -> Color(primary.ambientColorArgb)
+        is IslandActivity.IncomingCall, is IslandActivity.OngoingCall -> Color(0xFF34C759)
+        is IslandActivity.CameraRecording, is IslandActivity.ScreenRecording, is IslandActivity.VoiceMemo -> Color(0xFFFF3B30)
+        is IslandActivity.Timer -> Color(0xFFFF9F0A)
+        is IslandActivity.Navigation -> Color(0xFF38BDF8)
+        else -> null
+    }
+}
+
 private fun resolvePillDimensions(
     config: IslandConfig,
     profile: DeviceDisplayProfile?,
@@ -301,18 +355,18 @@ private fun resolvePillDimensions(
 
     if (transient != null) {
         val raw = when (transient) {
-            is TransientAlert.BiometricVerify -> PillDimensions(96.dp, 96.dp, 28.dp)
-            is TransientAlert.RingerAlert -> PillDimensions(196.dp, 38.dp, 19.dp)
-            is TransientAlert.BatteryAlert -> PillDimensions(238.dp, 38.dp, 19.dp)
-            is TransientAlert.DoNotDisturbAlert -> PillDimensions(256.dp, 44.dp, 22.dp)
-            is TransientAlert.AccessoryConnected -> PillDimensions(258.dp, 48.dp, 24.dp)
-            is TransientAlert.TransferProgress -> PillDimensions(254.dp, 54.dp, 27.dp)
-            is TransientAlert.GoldenHour -> PillDimensions(274.dp, 46.dp, 23.dp)
-            is TransientAlert.LiveJoinAlert -> PillDimensions(228.dp, 40.dp, 20.dp)
-            is TransientAlert.PaymentAlert -> PillDimensions(304.dp, 56.dp, 28.dp)
+            is TransientAlert.BiometricVerify -> PillDimensions(92.dp, 92.dp, 26.dp)
+            is TransientAlert.RingerAlert -> PillDimensions(158.dp, 34.dp, 17.dp)
+            is TransientAlert.BatteryAlert -> PillDimensions(178.dp, 34.dp, 17.dp)
+            is TransientAlert.DoNotDisturbAlert -> PillDimensions(184.dp, 36.dp, 18.dp)
+            is TransientAlert.AccessoryConnected -> PillDimensions(196.dp, 40.dp, 20.dp)
+            is TransientAlert.TransferProgress -> PillDimensions(196.dp, 44.dp, 22.dp)
+            is TransientAlert.GoldenHour -> PillDimensions(208.dp, 38.dp, 19.dp)
+            is TransientAlert.LiveJoinAlert -> PillDimensions(184.dp, 36.dp, 18.dp)
+            is TransientAlert.PaymentAlert -> PillDimensions(284.dp, 54.dp, 27.dp)
         }
         return raw.copy(
-            width = min(raw.width.value, maxCompact).dp,
+            width = min(raw.width.value, maxExpanded).dp,
             cornerRadius = (raw.cornerRadius.value * config.cornerRadiusScale).dp
         )
     }
@@ -334,19 +388,19 @@ private fun resolvePillDimensions(
     }
 
     if (expansion == IslandExpansion.COMPACT) {
+        val safeCompactMax = min(maxCompact, config.compactWidthDp.coerceAtLeast(156f))
         val desiredW = when (primary) {
-            is IslandActivity.IncomingCall -> min(294f, maxCompact)
-            is IslandActivity.MediaPlayback -> min(if (hasSecondary) 172f else 196f, maxCompact)
-            is IslandActivity.CameraRecording -> min(204f, maxCompact)
-            is IslandActivity.ScreenRecording -> min(192f, maxCompact)
-            is IslandActivity.Timer, is IslandActivity.Stopwatch -> min(if (hasSecondary) 186f else config.compactWidthDp, maxCompact)
-            is IslandActivity.Navigation -> min(236f, maxCompact)
-            else -> min(if (hasSecondary) 196f else config.compactWidthDp, maxCompact)
+            is IslandActivity.IncomingCall -> min(286f, maxCompact)
+            is IslandActivity.MediaPlayback -> min(if (hasSecondary) 152f else 172f, safeCompactMax)
+            is IslandActivity.CameraRecording -> min(172f, safeCompactMax)
+            is IslandActivity.ScreenRecording -> min(168f, safeCompactMax)
+            is IslandActivity.Timer, is IslandActivity.Stopwatch -> min(if (hasSecondary) 156f else 176f, safeCompactMax)
+            is IslandActivity.Navigation -> min(186f, safeCompactMax)
+            else -> min(if (hasSecondary) 158f else 176f, safeCompactMax)
         }
         val desiredH = when (primary) {
-            is IslandActivity.IncomingCall -> 46f
-            is IslandActivity.MediaPlayback -> 36f
-            else -> config.compactHeightDp.coerceAtMost(38f)
+            is IslandActivity.IncomingCall -> 44f
+            else -> config.compactHeightDp.coerceIn(28f, 36f)
         }
         return PillDimensions(
             width = desiredW.dp,

@@ -740,20 +740,11 @@ fun TransientAlertContent(alert: TransientAlert) {
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(brand),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = alert.provider.shortCode,
-                                color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        PaymentProviderLogo(
+                            provider = alert.provider,
+                            appIcon = alert.appIcon,
+                            size = 30.dp
+                        )
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(

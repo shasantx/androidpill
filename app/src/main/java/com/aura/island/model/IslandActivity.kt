@@ -239,6 +239,7 @@ sealed interface TransientAlert {
         val direction: PaymentDirection,
         val amountText: String,
         val counterparty: String,
+        val appIcon: Bitmap? = null,
         override val durationMs: Long = 4200L
     ) : TransientAlert
 }

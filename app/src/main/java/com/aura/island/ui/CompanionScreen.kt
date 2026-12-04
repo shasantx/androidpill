@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -57,19 +57,20 @@ import com.aura.island.model.RingerMode
 import com.aura.island.state.IslandStateManager
 import com.aura.island.ui.island.IslandIcons
 import com.aura.island.ui.island.IslandMotion
+import com.aura.island.ui.island.PaymentProviderLogo
 import kotlin.math.roundToInt
 
-private val BgCanvas = Color(0xFF09090B)
-private val SurfaceCard = Color(0xFF131318)
-private val SurfaceElevated = Color(0xFF1A1A22)
-private val BorderHairline = Color(0xFF23232C)
+private val BgCanvas = Color(0xFF0A0A0D)
+private val SurfaceCard = Color(0xFF16161B)
+private val SurfaceElevated = Color(0xFF212129)
+private val BorderHairline = Color(0xFF262630)
 private val TextPrimary = Color(0xFFFAFAFA)
 private val TextSecondary = Color(0xFF8E8E98)
 private val AccentBlue = Color(0xFF0A84FF)
+private val AccentIndigo = Color(0xFF6366F1)
 private val AccentGreen = Color(0xFF34C759)
 private val AccentAmber = Color(0xFFFF9F0A)
 private val AccentRed = Color(0xFFFF453A)
-private val AccentIndigo = Color(0xFF6366F1)
 
 @Composable
 fun CompanionScreen(
@@ -86,28 +87,30 @@ fun CompanionScreen(
     val expansion by manager.expansion.collectAsState()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
-    Scaffold(
-        containerColor = BgCanvas,
-        bottomBar = {
-            BottomNavBar(
-                selectedTab = selectedTab,
-                onSelect = { selectedTab = it }
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .statusBarsPadding()
-        ) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BgCanvas)
+            .statusBarsPadding()
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            val title = when (selectedTab) {
+                0 -> "AuraIsland"
+                1 -> "Activities"
+                else -> "Settings"
+            }
             TopHeader(
+                title = title,
                 enabled = config.enabled,
                 allReady = hasOverlayPermission && hasNotifListener,
                 onToggle = onToggleOverlayService
             )
 
-            Crossfade(targetState = selectedTab, label = "tabCrossfade") { tab ->
+            Crossfade(
+                targetState = selectedTab,
+                modifier = Modifier.weight(1f),
+                label = "tabCrossfade"
+            ) { tab ->
                 when (tab) {
                     0 -> HomeTab(
                         manager = manager,
@@ -125,11 +128,22 @@ fun CompanionScreen(
                 }
             }
         }
+
+        // Floating Pill Bottom Navigation Bar (matching reference UI)
+        FloatingPillNavBar(
+            selectedTab = selectedTab,
+            onSelect = { selectedTab = it },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 14.dp)
+        )
     }
 }
 
 @Composable
 private fun TopHeader(
+    title: String,
     enabled: Boolean,
     allReady: Boolean,
     onToggle: (Boolean) -> Unit
@@ -137,17 +151,17 @@ private fun TopHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = 22.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column {
             Text(
-                text = "AuraIsland",
+                text = title,
                 color = TextPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.4).sp
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.6).sp
             )
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,8 +181,8 @@ private fun TopHeader(
                 Text(
                     text = when {
                         !enabled -> "Paused"
-                        allReady -> "Overlay & Listeners Active"
-                        else -> "Permissions Required"
+                        allReady -> "Active"
+                        else -> "Setup Required"
                     },
                     color = TextSecondary,
                     fontSize = 12.sp
@@ -182,7 +196,7 @@ private fun TopHeader(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = AccentGreen,
                 uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFF2A2A32)
+                uncheckedTrackColor = SurfaceElevated
             )
         )
     }
@@ -205,9 +219,9 @@ private fun HomeTab(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Live Overlay Control Card (controls the real system overlay without duplicate rendering)
+        // Live Overlay Controls
         SettingsGroup {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
@@ -217,7 +231,7 @@ private fun HomeTab(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (activities.isEmpty()) "Island Idle" else "${activities.size} Live ${if (activities.size == 1) "Activity" else "Activities"}",
+                            text = if (activities.isEmpty()) "Dynamic Pill Ready" else "${activities.size} Live ${if (activities.size == 1) "Activity" else "Activities"}",
                             color = TextPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
@@ -225,14 +239,12 @@ private fun HomeTab(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = if (activities.isEmpty()) {
-                                "Waiting for music, calls, timers, or payments"
+                                "Listening for music, calls, timers & payments"
                             } else {
-                                "State: ${expansion.name.lowercase().replaceFirstChar { it.uppercase() }}"
+                                "Current state: ${expansion.name.lowercase().replaceFirstChar { it.uppercase() }}"
                             },
                             color = TextSecondary,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontSize = 12.sp
                         )
                     }
                     if (activities.isNotEmpty()) {
@@ -240,7 +252,7 @@ private fun HomeTab(
                             text = "Clear",
                             color = AccentRed,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { manager.clearAll() }
@@ -248,9 +260,7 @@ private fun HomeTab(
                         )
                     }
                 }
-
                 Spacer(Modifier.height(14.dp))
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -274,20 +284,20 @@ private fun HomeTab(
             }
         }
 
-        // System Permissions
+        // System Access
         Column {
             SectionLabel("System Access")
             SettingsGroup {
                 PermissionRow(
                     title = "Display Over Other Apps",
-                    subtitle = "Floating Dynamic Island window",
+                    subtitle = "Floating Dynamic Island overlay",
                     granted = hasOverlayPermission,
                     onClick = onRequestOverlay
                 )
                 GroupDivider()
                 PermissionRow(
                     title = "Notification & Media Access",
-                    subtitle = "Spotify, YouTube, calls, maps, eSewa & Khalti",
+                    subtitle = "Spotify, calls, maps, eSewa, Khalti & alerts",
                     granted = hasNotifListener,
                     onClick = onRequestNotifListener
                 )
@@ -304,8 +314,8 @@ private fun HomeTab(
                 SectionLabel("Presets")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Save Custom",
-                        color = AccentBlue,
+                        text = "Save",
+                        color = AccentIndigo,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.clickable { manager.configStore.saveCustomSnapshot() }
@@ -329,12 +339,12 @@ private fun HomeTab(
                     val selected = config.preset == preset
                     Column(
                         modifier = Modifier
-                            .width(126.dp)
+                            .width(124.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (selected) AccentBlue.copy(alpha = 0.16f) else SurfaceCard)
+                            .background(SurfaceCard)
                             .border(
-                                1.dp,
-                                if (selected) AccentBlue else BorderHairline,
+                                1.5.dp,
+                                if (selected) AccentIndigo else BorderHairline,
                                 RoundedCornerShape(16.dp)
                             )
                             .clickable { manager.configStore.update { it.applyPreset(preset) } }
@@ -342,8 +352,8 @@ private fun HomeTab(
                     ) {
                         Box(
                             modifier = Modifier
-                                .width(42.dp)
-                                .height(12.dp)
+                                .width(38.dp)
+                                .height(11.dp)
                                 .clip(CircleShape)
                                 .background(Color.Black)
                                 .border(0.5.dp, Color.White.copy(alpha = 0.2f), CircleShape)
@@ -364,12 +374,12 @@ private fun HomeTab(
 
         // Quick Cutout Alignment
         Column {
-            SectionLabel("Cutout Alignment")
+            SectionLabel("Position & Cutout Alignment")
             SettingsGroup {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (profile != null) {
                         Text(
-                            text = "Detected: ${profile.cutoutPlacement.name.replace('_', ' ')} (${profile.screenWidthDp.roundToInt()}×${profile.screenHeightDp.roundToInt()} dp)",
+                            text = "${profile.cutoutPlacement.name.replace('_', ' ')} • ${profile.screenWidthDp.roundToInt()}×${profile.screenHeightDp.roundToInt()} dp",
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
@@ -384,7 +394,7 @@ private fun HomeTab(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(100.dp))
     }
 }
 
@@ -395,25 +405,29 @@ private fun ActivitiesTab(manager: IslandStateManager) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Column {
-            SectionLabel("Nepali Payments")
+            SectionLabel("Nepali Payments (Official Themes)")
             SettingsGroup {
-                ActivityActionRow("eSewa Payment Sent", "Rs. 1,250 to Himalayan Java", Color(0xFF60BB46), IslandIcons.Check) {
+                PaymentActionRow(NepaliPaymentProvider.ESEWA, "eSewa Payment Sent", "Rs. 1,250 • Himalayan Java") {
                     manager.triggerDemoPayment(NepaliPaymentProvider.ESEWA, PaymentDirection.SENT, "Rs. 1,250", "Himalayan Java")
                 }
                 GroupDivider()
-                ActivityActionRow("Khalti Money Received", "Rs. 4,500 from Aarav Shrestha", Color(0xFF5C2D91), IslandIcons.Check) {
+                PaymentActionRow(NepaliPaymentProvider.KHALTI, "Khalti Received", "Rs. 4,500 • Aarav Shrestha") {
                     manager.triggerDemoPayment(NepaliPaymentProvider.KHALTI, PaymentDirection.RECEIVED, "Rs. 4,500", "Aarav Shrestha")
                 }
                 GroupDivider()
-                ActivityActionRow("IME Pay Transfer", "Rs. 850 to Ncell Topup", Color(0xFFE11D48), IslandIcons.Check) {
+                PaymentActionRow(NepaliPaymentProvider.IME_PAY, "IME Pay Sent", "Rs. 850 • Ncell Topup") {
                     manager.triggerDemoPayment(NepaliPaymentProvider.IME_PAY, PaymentDirection.SENT, "Rs. 850", "Ncell Topup")
                 }
                 GroupDivider()
-                ActivityActionRow("Fonepay QR Paid", "Rs. 320 at Bhat-Bhateni", Color(0xFFDC2626), IslandIcons.Check) {
+                PaymentActionRow(NepaliPaymentProvider.FONEPAY, "Fonepay QR Paid", "Rs. 320 • Bhat-Bhateni") {
                     manager.triggerDemoPayment(NepaliPaymentProvider.FONEPAY, PaymentDirection.SENT, "Rs. 320", "Bhat-Bhateni")
+                }
+                GroupDivider()
+                PaymentActionRow(NepaliPaymentProvider.CONNECT_IPS, "connectIPS Transfer", "Rs. 12,000 • Bank Transfer") {
+                    manager.triggerDemoPayment(NepaliPaymentProvider.CONNECT_IPS, PaymentDirection.SENT, "Rs. 12,000", "NIC Asia Bank")
                 }
             }
         }
@@ -486,7 +500,7 @@ private fun ActivitiesTab(manager: IslandStateManager) {
         }
 
         Column {
-            SectionLabel("System & Security Alerts")
+            SectionLabel("System & Security")
             SettingsGroup {
                 ActivityActionRow("Charging", "86% with bolt indicator", AccentGreen, IslandIcons.Bolt) {
                     manager.triggerTransientBattery(true)
@@ -518,7 +532,7 @@ private fun ActivitiesTab(manager: IslandStateManager) {
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(100.dp))
     }
 }
 
@@ -532,46 +546,55 @@ private fun CustomizeTab(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        // Visual Appearance Cards (matching reference Settings UI)
         Column {
-            SectionLabel("Theme")
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IslandTheme.entries.forEach { theme ->
-                    val selected = config.theme == theme
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) Color.White else SurfaceCard)
-                            .border(1.dp, if (selected) Color.White else BorderHairline, RoundedCornerShape(12.dp))
-                            .clickable { manager.configStore.update { it.copy(theme = theme, preset = IslandPreset.CUSTOM) } }
-                            .padding(horizontal = 14.dp, vertical = 9.dp)
-                    ) {
-                        Text(
-                            text = theme.label,
-                            color = if (selected) Color.Black else TextPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+            SectionLabel("Appearance")
+            SettingsGroup {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ThemePreviewCard(
+                        label = "System",
+                        theme = IslandTheme.SYSTEM,
+                        selected = config.theme == IslandTheme.SYSTEM,
+                        modifier = Modifier.weight(1f)
+                    ) { manager.configStore.update { it.copy(theme = IslandTheme.SYSTEM, preset = IslandPreset.CUSTOM) } }
+
+                    ThemePreviewCard(
+                        label = "Pure Black",
+                        theme = IslandTheme.PURE_BLACK,
+                        selected = config.theme == IslandTheme.PURE_BLACK,
+                        modifier = Modifier.weight(1f)
+                    ) { manager.configStore.update { it.copy(theme = IslandTheme.PURE_BLACK, preset = IslandPreset.CUSTOM) } }
+
+                    ThemePreviewCard(
+                        label = "Dark",
+                        theme = IslandTheme.DARK,
+                        selected = config.theme == IslandTheme.DARK,
+                        modifier = Modifier.weight(1f)
+                    ) { manager.configStore.update { it.copy(theme = IslandTheme.DARK, preset = IslandPreset.CUSTOM) } }
                 }
             }
         }
 
+        // Dimensions
         Column {
-            SectionLabel("Dimensions & Surface")
+            SectionLabel("Island Sizing")
             SettingsGroup {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CalibrationSlider("Idle Width", config.idleWidthDp, 72f..190f, "dp") { v ->
+                    CalibrationSlider("Idle Width", config.idleWidthDp, 72f..170f, "dp") { v ->
                         manager.configStore.update { it.copy(idleWidthDp = v, preset = IslandPreset.CUSTOM) }
                     }
-                    CalibrationSlider("Compact Width", config.compactWidthDp, 160f..300f, "dp") { v ->
+                    CalibrationSlider("Compact Width", config.compactWidthDp, 136f..240f, "dp") { v ->
                         manager.configStore.update { it.copy(compactWidthDp = v, preset = IslandPreset.CUSTOM) }
+                    }
+                    CalibrationSlider("Compact Height", config.compactHeightDp, 26f..42f, "dp") { v ->
+                        manager.configStore.update { it.copy(compactHeightDp = v, preset = IslandPreset.CUSTOM) }
                     }
                     CalibrationSlider("Expanded Width", config.expandedWidthDp, 280f..400f, "dp") { v ->
                         manager.configStore.update { it.copy(expandedWidthDp = v, preset = IslandPreset.CUSTOM) }
@@ -579,13 +602,14 @@ private fun CustomizeTab(
                     CalibrationSlider("Corner Radius", config.cornerRadiusScale * 100f, 50f..130f, "%") { v ->
                         manager.configStore.update { it.copy(cornerRadiusScale = v / 100f, preset = IslandPreset.CUSTOM) }
                     }
-                    CalibrationSlider("Opacity", config.backgroundOpacity * 100f, 50f..100f, "%") { v ->
+                    CalibrationSlider("Opacity", config.backgroundOpacity * 100f, 55f..100f, "%") { v ->
                         manager.configStore.update { it.copy(backgroundOpacity = v / 100f, preset = IslandPreset.CUSTOM) }
                     }
                 }
             }
         }
 
+        // Motion & Physics
         Column {
             SectionLabel("Motion & Physics")
             SettingsGroup {
@@ -603,6 +627,7 @@ private fun CustomizeTab(
             }
         }
 
+        // Behavior & Listeners
         Column {
             SectionLabel("Behavior & Listeners")
             SettingsGroup {
@@ -644,50 +669,130 @@ private fun CustomizeTab(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(100.dp))
     }
 }
 
 @Composable
-private fun BottomNavBar(
+private fun ThemePreviewCard(
+    label: String,
+    theme: IslandTheme,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(84.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    when (theme) {
+                        IslandTheme.SYSTEM -> Color(0xFF282832)
+                        IslandTheme.PURE_BLACK -> Color(0xFF060608)
+                        else -> Color(0xFF1E1E26)
+                    }
+                )
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) AccentIndigo else BorderHairline,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                .clickable(onClick = onClick)
+        ) {
+            if (theme == IslandTheme.SYSTEM) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.5f)
+                        .fillMaxHeight()
+                        .background(Color(0xFFE5E7EB))
+                )
+            }
+            // Mini Dynamic Island inside phone mockup
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 10.dp)
+                    .width(28.dp)
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black)
+            )
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(8.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(AccentIndigo),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(IslandIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = label,
+            color = if (selected) TextPrimary else TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun FloatingPillNavBar(
     selectedTab: Int,
-    onSelect: (Int) -> Unit
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val items = listOf(
         Triple("Home", IslandIcons.Home, 0),
         Triple("Activities", IslandIcons.Sparkles, 1),
-        Triple("Customize", IslandIcons.Sliders, 2)
+        Triple("Settings", IslandIcons.Sliders, 2)
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF0C0C10))
-            .border(0.5.dp, BorderHairline)
-            .navigationBarsPadding()
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly
+            .height(62.dp)
+            .clip(RoundedCornerShape(31.dp))
+            .background(Color(0xF018181E))
+            .border(0.75.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(31.dp))
+            .padding(horizontal = 6.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (label, icon, index) ->
             val active = selectedTab == index
-            Column(
+            Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onSelect(index) }
-                    .padding(horizontal = 20.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(if (active) Color(0xFF282832) else Color.Transparent)
+                    .clickable { onSelect(index) },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = if (active) AccentBlue else TextSecondary,
-                    modifier = Modifier.size(20.dp)
+                    tint = if (active) TextPrimary else TextSecondary,
+                    modifier = Modifier.size(18.dp)
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = label,
-                    color = if (active) AccentBlue else TextSecondary,
-                    fontSize = 11.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    color = if (active) TextPrimary else TextSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1
                 )
             }
         }
@@ -698,11 +803,10 @@ private fun BottomNavBar(
 private fun SectionLabel(title: String) {
     Text(
         text = title,
-        color = TextSecondary,
-        fontSize = 12.sp,
+        color = TextPrimary,
+        fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.5.sp,
-        modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
+        modifier = Modifier.padding(bottom = 10.dp, start = 2.dp)
     )
 }
 
@@ -713,7 +817,7 @@ private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(SurfaceCard)
-            .border(0.75.dp, BorderHairline, RoundedCornerShape(18.dp)),
+            .border(0.5.dp, BorderHairline, RoundedCornerShape(18.dp)),
         content = content
     )
 }
@@ -791,6 +895,35 @@ private fun PermissionRow(
 }
 
 @Composable
+private fun PaymentActionRow(
+    provider: NepaliPaymentProvider,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PaymentProviderLogo(provider = provider, size = 34.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(text = subtitle, color = TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(
+            text = "Run",
+            color = AccentBlue,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
 private fun ActivityActionRow(
     title: String,
     subtitle: String,
@@ -849,7 +982,7 @@ private fun CalibrationSlider(
             Text(text = label, color = TextPrimary, fontSize = 13.sp)
             Text(
                 text = "${value.roundToInt()} $unit",
-                color = AccentBlue,
+                color = AccentIndigo,
                 fontSize = 13.sp,
                 style = IslandMotion.TabularTimerStyle
             )
@@ -860,7 +993,7 @@ private fun CalibrationSlider(
             valueRange = valueRange,
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
-                activeTrackColor = AccentBlue,
+                activeTrackColor = AccentIndigo,
                 inactiveTrackColor = Color(0xFF27272F)
             )
         )
@@ -887,9 +1020,9 @@ private fun ToggleRow(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = AccentBlue,
+                checkedTrackColor = AccentIndigo,
                 uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFF27272F)
+                uncheckedTrackColor = SurfaceElevated
             )
         )
     }
